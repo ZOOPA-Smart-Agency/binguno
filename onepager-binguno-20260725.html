@@ -727,34 +727,41 @@
   <div class="section">
     <div class="section-header">
       <div class="section-number">Sección 3</div>
-      <div class="section-title">El modelo matemático</div>
+      <div class="section-title">El modelo matemático: un juego seguro y calibrado</div>
     </div>
-    <p>BINGUNO es una <strong>ventana deslizante sobre un flujo de dígitos aleatorios</strong>. Esa estructura es lo que lo hace eficiente y, sobre todo, controlable.</p>
+    <p>Lo que distingue a BINGUNO no es la urna, es el <strong>trabajo probabilístico</strong> que hay detrás. El juego se modeló y se simuló para garantizar dos cosas a la vez: que fuera <strong>justo e inatacable</strong> y que su <strong>dinámica encajara con la experiencia y con la recaudación objetivo</strong>. Nada se deja al azar salvo, justamente, lo que debe ser azar.</p>
     <div class="grid-2">
       <div class="grid-item" style="flex-direction:column">
-        <strong style="font-size:10.5pt;margin-bottom:5px">Eficiencia (estructura de De Bruijn)</strong>
-        <span>Sacar 4 bolas nuevas por número gastaría 40.000 bolas para recorrer las 10.000 combinaciones. Deslizando, cada bola es un número: bastan 10.000. El sorteo rinde cuatro veces más por bola.</span>
+        <strong style="font-size:10.5pt;margin-bottom:5px">Justo, completo y auditable</strong>
+        <span>Cada dígito sale con igual probabilidad: las 10.000 combinaciones son equiprobables y ningún boleto está favorecido. La cobertura es total, no hay números imposibles, y la secuencia de bolas reconstruye cada número ganador, así que el sorteo es auditable de principio a fin. La probabilidad de un número concreto es siempre 1 entre 10.000: no hay ventaja explotable.</span>
       </div>
       <div class="grid-item" style="flex-direction:column">
-        <strong style="font-size:10.5pt;margin-bottom:5px">Probabilidad y ritmo</strong>
-        <span>Cada tirada iguala un número concreto con probabilidad de 1 entre 10.000. Con M boletos vivos, sale un premio cada 10.000/M bolas aproximadamente. Con 1.000 boletos, del orden de 10 bolas por premio.</span>
+        <strong style="font-size:10.5pt;margin-bottom:5px">Eficiente por diseño (De Bruijn)</strong>
+        <span>Cada bola genera un número entero nuevo. Recorrer las 10.000 combinaciones sacando cuatro bolas por número costaría 40.000 bolas; deslizando bastan 10.000. Cuatro veces más ritmo por bola y, por tanto, más tensión por minuto.</span>
       </div>
     </div>
-    <div class="insight-box"><strong>Por qué importa para un evento:</strong> el ritmo es de diseño, no de azar. La simulación fija cuántos boletos y cuántos premios hacen falta para que la partida genere tensión sostenida y cierre dentro del tiempo de la gala. Modelo matemático y simulación desarrollados bajo la supervisión del Dr. J. A. Rodríguez.</div>
+    <p style="margin-top:8px">Para lograrlo construimos un <strong>simulador</strong> del sistema: una herramienta para comunicar cómo funciona el juego, validarlo y calibrarlo. Con él ejecutamos <strong>miles de simulaciones</strong> que confirmaron que el sistema se comportaba según lo previsto, y con esos resultados fijamos las tres palancas del juego a los objetivos del evento:</p>
+    <div class="grid-3">
+      <div class="grid-item" style="flex-direction:column"><strong style="margin-bottom:4px">Boletos en juego</strong><span>Fijan el ritmo: un premio cada 10.000/M bolas. Con unos 1.000 boletos, del orden de 10 bolas por premio.</span></div>
+      <div class="grid-item" style="flex-direction:column"><strong style="margin-bottom:4px">10 premios</strong><span>Diseñan el arco de tensión: 10 picos bien espaciados, ni demasiado juntos ni demasiado lentos.</span></div>
+      <div class="grid-item" style="flex-direction:column"><strong style="margin-bottom:4px">Volumen y precio</strong><span>Encajan la recaudación esperada con el objetivo, dentro del tiempo disponible de la gala.</span></div>
+    </div>
+    <div class="insight-box"><strong>El resultado:</strong> la simulación predice la duración de la partida y el espaciado de los premios, de modo que la experiencia (tensión sostenida y cierre a tiempo) y la recaudación objetivo quedan fijadas por diseño, no confiadas a la suerte. En 2019 esa calibración batió el récord (x3). Modelo matemático y simulación bajo la supervisión del <strong>Dr. J. A. Rodríguez</strong>.</div>
   </div>
 
   <div class="section">
     <div class="section-header">
       <div class="section-number">Sección 4</div>
-      <div class="section-title">Ventajas frente a un bingo tradicional</div>
+      <div class="section-title">Ventajas frente a una rifa o un bingo clásico</div>
     </div>
+    <p>La rifa se agota en un único instante y el bingo concentra el interés al final. BINGUNO reparte la emoción a lo largo de toda la partida y la pone bajo control.</p>
     <table>
-      <tr><th>Dimensión</th><th>Bingo tradicional</th><th>BINGUNO</th></tr>
-      <tr><td class="td-label">Atención de la sala</td><td class="td-current">Se marca cartón; el interés se concentra al final</td><td class="td-new">Cada bola es un número nuevo: todos revisan su boleto en cada tirada</td></tr>
-      <tr><td class="td-label">Momentos de premio</td><td class="td-current">Uno o dos (línea y bingo)</td><td class="td-new">10 picos de emoción, dosificables</td></tr>
-      <tr><td class="td-label">El boleto</td><td class="td-current">Cartón de 15 a 27 números que hay que seguir</td><td class="td-new">Un número de 4 cifras, se lee de un vistazo</td></tr>
-      <tr><td class="td-label">Ritmo del juego</td><td class="td-current">Depende del llenado del cartón, poco predecible</td><td class="td-new">Controlable por diseño y validado por simulación</td></tr>
-      <tr><td class="td-label">Operativa</td><td class="td-current">Verificación manual de cartones</td><td class="td-new">Motor digital que valida y registra en pantalla</td></tr>
+      <tr><th>Dimensión</th><th>Rifa clásica</th><th>Bingo clásico</th><th>BINGUNO</th></tr>
+      <tr><td class="td-label">Momentos de emoción</td><td style="color:#888">Uno: el sorteo final</td><td style="color:#888">Uno o dos (línea, bingo)</td><td class="td-new">10 picos dosificables</td></tr>
+      <tr><td class="td-label">Atención del público</td><td style="color:#888">Se compra y se espera</td><td style="color:#888">Se marca cartón; interés al final</td><td class="td-new">Cada bola es un número nuevo: todos miran en cada tirada</td></tr>
+      <tr><td class="td-label">El boleto</td><td style="color:#888">Un número que se guarda</td><td style="color:#888">Cartón de 15 a 27 números</td><td class="td-new">Un número de 4 cifras, de un vistazo</td></tr>
+      <tr><td class="td-label">Tensión</td><td style="color:#888">Instantánea, se agota</td><td style="color:#888">Se acumula al final</td><td class="td-new">Continua: tu número se acerca bola a bola</td></tr>
+      <tr><td class="td-label">Ritmo y recaudación</td><td style="color:#888">Fijos, sin control</td><td style="color:#888">Dependen del cartón</td><td class="td-new">Calibrados por simulación al objetivo</td></tr>
     </table>
   </div>
 
