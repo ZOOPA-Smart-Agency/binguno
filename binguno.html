@@ -1,0 +1,734 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>BINGUNO · Motor de sorteo</title>
+<style>
+/* ============================================================
+   BINGUNO — draw engine
+   Self-contained. No external requests. Deploy anywhere.
+   A raffle/bingo hybrid: a sliding 4-digit window over a
+   continuous stream of balls. 10 prizes.
+   ============================================================ */
+:root{
+  --bg:#08080f;
+  --bg2:#0d0d1c;
+  --panel:rgba(255,255,255,.045);
+  --panel-b:rgba(255,255,255,.09);
+  --ink:#f6f6fb;
+  --muted:#9a9ab8;
+  --teal:#22d3cb;
+  --teal-d:#0f9a95;
+  --gold:#f6b73f;
+  --hot:#ff5c8a;
+  --win:#ffd15c;
+  --ball:clamp(58px,12.5vw,138px);
+  --gap:clamp(10px,2vw,26px);
+  --r:18px;
+  --font:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{
+  margin:0;font-family:var(--font);color:var(--ink);
+  background:var(--bg);
+  -webkit-font-smoothing:antialiased;
+  overflow-x:hidden;
+}
+/* Fixed background as its own layer — avoids the background-attachment:fixed
+   compositing glitch that appears once slide/confetti promote paint layers. */
+body::before{
+  content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;
+  background:
+    radial-gradient(1200px 700px at 78% -8%, rgba(34,211,203,.10), transparent 60%),
+    radial-gradient(1000px 700px at 8% 108%, rgba(255,92,138,.10), transparent 55%),
+    linear-gradient(180deg,var(--bg2),var(--bg));
+}
+button{font-family:inherit;cursor:pointer;border:0;color:inherit}
+.app{min-height:100%;display:flex;flex-direction:column}
+
+/* ---------- Topbar ---------- */
+.topbar{
+  display:flex;align-items:center;gap:16px;flex-wrap:wrap;
+  padding:14px clamp(14px,3vw,34px);
+  border-bottom:1px solid var(--panel-b);
+  background:linear-gradient(180deg,rgba(255,255,255,.03),transparent);
+}
+.brand{display:flex;align-items:center;gap:12px;user-select:none}
+.wordmark{font-weight:900;letter-spacing:.02em;font-size:clamp(22px,3.4vw,34px);line-height:1}
+.wordmark b{color:var(--ink);font-weight:900}
+.wordmark span{color:var(--gold)}
+.brand small{color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.brand .divider{width:1px;height:26px;background:var(--panel-b)}
+.zoopa-logo{height:22px;width:auto;display:block;opacity:.92}
+.zoopa-logo path,.zoopa-logo rect{fill:#fff}
+.spacer{flex:1}
+.counter{
+  display:flex;align-items:center;gap:10px;padding:8px 16px;border-radius:999px;
+  background:var(--panel);border:1px solid var(--panel-b);font-variant-numeric:tabular-nums;
+}
+.counter .lbl{color:var(--muted);font-size:11px;letter-spacing:.14em;text-transform:uppercase}
+.counter .num{font-weight:900;font-size:20px}
+.counter .num b{color:var(--gold)}
+.tools{display:flex;gap:8px}
+.icon-btn{
+  width:42px;height:42px;border-radius:12px;background:var(--panel);border:1px solid var(--panel-b);
+  display:grid;place-items:center;color:var(--ink);transition:.15s;font-size:17px;
+}
+.icon-btn:hover{background:rgba(255,255,255,.09);transform:translateY(-1px)}
+.icon-btn.off{color:var(--muted);opacity:.6}
+
+/* ---------- Footer credits ---------- */
+.credits{
+  border-top:1px solid var(--panel-b);padding:14px clamp(14px,3vw,34px);
+  font-size:12px;color:var(--muted);line-height:1.55;
+}
+.credits p{margin:0;max-width:1100px}
+.credits .c-story{margin-bottom:5px}
+.credits strong{color:var(--ink);font-weight:700}
+.credits a{color:var(--teal);text-decoration:none}
+.credits a:hover{text-decoration:underline}
+
+/* ---------- Stage ---------- */
+.stage{
+  flex:1;display:grid;grid-template-columns:1fr 320px;gap:clamp(16px,2.5vw,32px);
+  padding:clamp(16px,3vw,36px);align-items:start;
+}
+@media (max-width:920px){ .stage{grid-template-columns:1fr} }
+
+.main{display:flex;flex-direction:column;align-items:center;gap:clamp(18px,3vw,30px);min-width:0}
+
+.eyebrow{color:var(--muted);font-size:13px;letter-spacing:.16em;text-transform:uppercase;text-align:center}
+.eyebrow b{color:var(--teal)}
+
+/* balls */
+.slots-viewport{
+  width:calc(4*var(--ball) + 3*var(--gap));max-width:96vw;overflow:hidden;padding:6px 0;
+}
+.slots-track{display:flex;gap:var(--gap);will-change:transform}
+.ball{
+  width:var(--ball);height:var(--ball);flex:0 0 auto;border-radius:50%;
+  display:grid;place-items:center;position:relative;color:#fff;
+  font-weight:800;font-size:calc(var(--ball)*.5);line-height:1;
+  background:
+    radial-gradient(circle at 32% 26%, rgba(255,255,255,.7), rgba(255,255,255,0) 40%),
+    var(--c,#f5a623);
+  box-shadow:
+    inset 0 calc(var(--ball)*-.12) calc(var(--ball)*.14) rgba(0,0,0,.28),
+    inset 0 calc(var(--ball)*.05) calc(var(--ball)*.06) rgba(255,255,255,.35),
+    0 14px 30px rgba(0,0,0,.45);
+  text-shadow:0 2px 6px rgba(0,0,0,.4);
+}
+.ball .d{position:relative;z-index:2}
+.ball.placeholder{
+  background:none;border:2px dashed var(--panel-b);color:var(--muted);box-shadow:none;
+  text-shadow:none;font-weight:700;opacity:.6;
+}
+.ball.enter{animation:drop .55s cubic-bezier(.18,.9,.28,1.2) both}
+.ball.leaving{opacity:.9}
+.ball.win{animation:winpulse 1s ease-in-out 3}
+@keyframes drop{
+  0%{transform:translateY(calc(var(--ball)*-.9)) scale(.5);opacity:0}
+  70%{opacity:1}
+  100%{transform:translateY(0) scale(1);opacity:1}
+}
+@keyframes winpulse{
+  0%,100%{transform:scale(1);box-shadow:inset 0 calc(var(--ball)*-.12) calc(var(--ball)*.14) rgba(0,0,0,.28),0 14px 30px rgba(0,0,0,.45)}
+  50%{transform:scale(1.06);box-shadow:0 0 0 6px rgba(255,209,92,.35),0 18px 40px rgba(255,180,60,.4)}
+}
+
+.readout{min-height:26px;text-align:center;color:var(--muted);font-size:15px}
+.readout b{color:var(--ink);font-variant-numeric:tabular-nums}
+
+/* actions */
+.actions{display:flex;gap:14px;flex-wrap:wrap;justify-content:center}
+.btn{
+  border-radius:14px;padding:16px 26px;font-weight:800;font-size:17px;letter-spacing:.02em;
+  border:1px solid transparent;transition:.15s;display:inline-flex;align-items:center;gap:10px;
+}
+.btn:active{transform:translateY(1px)}
+.btn.primary{
+  background:linear-gradient(180deg,var(--teal),var(--teal-d));color:#04201f;
+  box-shadow:0 10px 26px rgba(34,211,203,.32);
+}
+.btn.primary:hover{filter:brightness(1.06)}
+.btn.hot{
+  background:linear-gradient(180deg,#ff6f97,#e23a6d);color:#fff;
+  box-shadow:0 10px 26px rgba(255,92,138,.32);
+}
+.btn.hot:hover{filter:brightness(1.06)}
+.btn.ghost{background:var(--panel);border-color:var(--panel-b);color:var(--ink)}
+.btn.ghost:hover{background:rgba(255,255,255,.09)}
+.btn[disabled]{opacity:.35;cursor:not-allowed;box-shadow:none;filter:none}
+.kbd{font-size:11px;color:inherit;opacity:.65;border:1px solid currentColor;border-radius:6px;padding:1px 6px;font-weight:700}
+
+/* history */
+.history-wrap{width:100%;max-width:calc(4*var(--ball) + 3*var(--gap) + 40px)}
+.section-h{display:flex;align-items:center;gap:10px;margin:0 2px 10px;color:var(--muted);font-size:12px;letter-spacing:.14em;text-transform:uppercase}
+.section-h .count{margin-left:auto;color:var(--ink);font-weight:700}
+.history{
+  display:flex;gap:8px;overflow-x:auto;padding:6px 2px 12px;scroll-behavior:smooth;
+}
+.history::-webkit-scrollbar{height:8px}
+.history::-webkit-scrollbar-thumb{background:var(--panel-b);border-radius:99px}
+.chip{
+  flex:0 0 auto;padding:9px 13px;border-radius:11px;background:var(--panel);border:1px solid var(--panel-b);
+  font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:.06em;position:relative;
+}
+.chip.current{border-color:var(--teal);box-shadow:0 0 0 2px rgba(34,211,203,.25) inset;color:#fff}
+.chip.won{background:linear-gradient(180deg,rgba(255,209,92,.22),rgba(255,209,92,.08));border-color:var(--win);color:var(--win)}
+.chip .tag{position:absolute;top:-9px;right:-6px;background:var(--win);color:#3a2a00;font-size:10px;font-weight:900;border-radius:99px;padding:2px 6px}
+
+/* prizes rail */
+.rail{
+  background:var(--panel);border:1px solid var(--panel-b);border-radius:var(--r);
+  padding:18px;position:sticky;top:18px;
+}
+.rail h2{margin:0 0 4px;font-size:15px;letter-spacing:.04em}
+.rail p{margin:0 0 14px;color:var(--muted);font-size:12px}
+.prizes{display:flex;flex-direction:column;gap:8px}
+.prize{
+  display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;
+  background:rgba(255,255,255,.03);border:1px solid var(--panel-b);
+}
+.prize .idx{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-weight:900;font-size:13px;background:rgba(255,255,255,.08);color:var(--muted);flex:0 0 auto}
+.prize .val{font-weight:800;font-size:18px;font-variant-numeric:tabular-nums;letter-spacing:.06em;color:var(--muted)}
+.prize .val .dash{opacity:.4}
+.prize.filled{background:linear-gradient(180deg,rgba(255,209,92,.14),rgba(255,209,92,.04));border-color:rgba(255,209,92,.4)}
+.prize.filled .idx{background:var(--win);color:#3a2a00}
+.prize.filled .val{color:var(--win)}
+
+/* start overlay */
+.overlay{
+  position:fixed;inset:0;z-index:40;display:grid;place-items:center;padding:24px;
+  background:radial-gradient(800px 500px at 50% 30%, rgba(34,211,203,.12), transparent 60%), rgba(6,6,14,.86);
+  backdrop-filter:blur(4px);
+}
+.overlay.hidden{display:none}
+.card{
+  max-width:520px;width:100%;background:linear-gradient(180deg,#14142a,#0e0e1e);
+  border:1px solid var(--panel-b);border-radius:24px;padding:34px;text-align:center;
+  box-shadow:0 30px 80px rgba(0,0,0,.6);
+}
+.card .big{font-weight:900;font-size:clamp(30px,6vw,52px);line-height:1;margin:6px 0 4px}
+.card .big span{color:var(--gold)}
+.card p{color:var(--muted);line-height:1.55;margin:14px 0 24px}
+.card .btn{width:100%;justify-content:center;font-size:19px;padding:18px}
+
+/* modal */
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:20px;background:rgba(6,6,14,.72);backdrop-filter:blur(3px)}
+.modal.hidden{display:none}
+.modal .sheet{
+  max-width:640px;width:100%;max-height:88vh;overflow:auto;background:linear-gradient(180deg,#131327,#0e0e1e);
+  border:1px solid var(--panel-b);border-radius:22px;padding:28px clamp(20px,4vw,34px);box-shadow:0 30px 80px rgba(0,0,0,.6);
+}
+.modal h2{margin:0 0 4px;font-size:22px}
+.modal .sub{color:var(--muted);margin:0 0 20px;font-size:14px}
+.close{position:sticky;top:0;float:right;margin:-8px -8px 0 0}
+.rules ol{padding-left:20px;line-height:1.7}
+.rules li{margin-bottom:10px}
+.rules .eg{display:inline-flex;gap:6px;margin:6px 0;padding:6px 10px;border-radius:10px;background:var(--panel);border:1px solid var(--panel-b);font-weight:800;font-variant-numeric:tabular-nums}
+.rules .eg s{color:var(--hot);opacity:.8}
+.rules .eg b{color:var(--gold)}
+.shout{display:inline-block;background:var(--hot);color:#fff;font-weight:900;border-radius:8px;padding:2px 10px;letter-spacing:.03em}
+.diagram{margin:18px 0;padding:16px;border-radius:14px;background:var(--panel);border:1px solid var(--panel-b)}
+.diagram .row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:6px 0;font-variant-numeric:tabular-nums;font-weight:800}
+.diagram .mini{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:16px;background:var(--c,#f5a623);box-shadow:inset 0 -4px 6px rgba(0,0,0,.25)}
+.diagram .mini.dead{background:none;border:2px dashed var(--panel-b);color:var(--muted);opacity:.5}
+.diagram .arrow{color:var(--muted)}
+
+/* tickets */
+.tk-controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap;margin-bottom:18px}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{font-size:12px;color:var(--muted);letter-spacing:.08em;text-transform:uppercase}
+.field input{width:120px;padding:11px 12px;border-radius:10px;background:var(--bg);border:1px solid var(--panel-b);color:var(--ink);font-size:16px;font-family:inherit}
+.tickets-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;margin-top:8px}
+.ticket{
+  border-radius:14px;padding:14px;background:linear-gradient(135deg,#1a1a34,#101022);
+  border:1px dashed var(--panel-b);position:relative;overflow:hidden;
+}
+.ticket::after{content:"";position:absolute;right:-14px;top:50%;width:28px;height:28px;border-radius:50%;background:var(--bg2);transform:translateY(-50%)}
+.ticket .tk-brand{font-size:10px;letter-spacing:.18em;color:var(--muted);text-transform:uppercase}
+.ticket .tk-num{font-weight:900;font-size:34px;letter-spacing:.14em;font-variant-numeric:tabular-nums;margin:6px 0 2px}
+.ticket .tk-num span{color:var(--gold)}
+.ticket .tk-serial{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);opacity:0;transition:.25s;z-index:60;
+  background:#14142a;border:1px solid var(--panel-b);border-radius:12px;padding:12px 18px;font-weight:700;box-shadow:0 16px 40px rgba(0,0,0,.5)}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* winner banner */
+.banner{position:fixed;inset:0;z-index:55;display:grid;place-items:center;pointer-events:none}
+.banner.hidden{display:none}
+.banner .txt{font-weight:900;font-size:clamp(60px,16vw,180px);color:var(--win);
+  text-shadow:0 6px 40px rgba(255,180,60,.6);animation:pop .6s cubic-bezier(.2,.9,.3,1.4) both;letter-spacing:.02em}
+@keyframes pop{0%{transform:scale(.5) rotate(-4deg);opacity:0}60%{opacity:1}100%{transform:scale(1) rotate(-3deg);opacity:1}}
+
+canvas#confetti{position:fixed;inset:0;z-index:58;pointer-events:none}
+
+/* print (tickets + rules) */
+#printArea{display:none}
+@media print{
+  body{background:#fff}
+  body::before{display:none}
+  .app,.overlay,.modal,.toast,.banner,#confetti{display:none !important}
+  #printArea{display:block !important;color:#000}
+  .p-tickets{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .p-ticket{border:1.5px dashed #333;border-radius:10px;padding:12px;page-break-inside:avoid}
+  .p-ticket .b{font-size:10px;letter-spacing:.16em;color:#666;text-transform:uppercase}
+  .p-ticket .n{font-size:30px;font-weight:900;letter-spacing:.14em}
+  .p-ticket .s{font-size:10px;color:#666}
+  .p-rules{max-width:640px;margin:0 auto;line-height:1.6}
+  .p-rules h1{font-size:26px;margin:0 0 4px}
+  .p-rules ol{padding-left:20px}
+  .p-rules li{margin-bottom:8px}
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="wordmark"><b>BING</b><span>UNO</span></div>
+      <span class="divider"></span>
+      <svg class="zoopa-logo" viewBox="0 0 500 127.9" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Zoopa">
+        <g>
+          <path d="M126.9,43.9H94V29.7h57.7v14.2L116.1,84h38.1v14.2H91.3V84L126.9,43.9z"/>
+          <path d="M164.6,49.1c1.7-4.5,4.1-8.2,7.1-11.4c3.1-3.1,6.8-5.6,11.1-7.3s9.2-2.6,14.5-2.6s10.3,0.9,14.6,2.6c4.4,1.7,8.1,4.1,11.2,7.3c3.1,3.1,5.5,6.9,7.1,11.4c1.7,4.5,2.5,9.4,2.5,14.9s-0.8,10.4-2.5,14.8s-4.1,8.2-7.1,11.3c-3.1,3.1-6.8,5.5-11.2,7.2s-9.2,2.5-14.6,2.5s-10.2-0.8-14.5-2.5s-8-4.1-11.1-7.2s-5.5-6.9-7.1-11.3c-1.7-4.4-2.5-9.3-2.5-14.8S162.9,53.6,164.6,49.1z M181.7,72c0.5,2.6,1.4,4.9,2.7,7s3,3.7,5.1,5c2.1,1.2,4.8,1.9,7.9,1.9c3.2,0,5.8-0.6,8-1.9c2.2-1.2,3.9-2.9,5.2-5s2.2-4.4,2.7-7s0.8-5.3,0.8-8c0-2.7-0.3-5.4-0.8-8.1c-0.5-2.6-1.4-5-2.7-7s-3-3.7-5.2-5s-4.8-1.9-8-1.9s-5.8,0.6-7.9,1.9c-2.1,1.3-3.8,2.9-5.1,5c-1.3,2-2.2,4.4-2.7,7s-0.8,5.3-0.8,8.1C180.9,66.7,181.1,69.4,181.7,72z"/>
+          <path d="M245.4,49.1c1.7-4.5,4.1-8.2,7.1-11.4c3.1-3.1,6.8-5.6,11.1-7.3c4.3-1.7,9.2-2.6,14.5-2.6c5.4,0,10.2,0.9,14.6,2.6s8.1,4.1,11.2,7.3c3.1,3.1,5.5,6.9,7.1,11.4c1.7,4.5,2.5,9.4,2.5,14.9s-0.8,10.4-2.5,14.8s-4.1,8.2-7.1,11.3c-3.1,3.1-6.8,5.5-11.2,7.2c-4.4,1.7-9.2,2.5-14.6,2.5s-10.2-0.8-14.5-2.5s-8-4.1-11.1-7.2s-5.5-6.9-7.1-11.3c-1.7-4.4-2.5-9.3-2.5-14.8S243.7,53.6,245.4,49.1z M262.5,72c0.5,2.6,1.4,4.9,2.7,7c1.3,2.1,3,3.7,5.1,5c2.1,1.2,4.8,1.9,7.9,1.9s5.8-0.6,8-1.9c2.2-1.2,3.9-2.9,5.2-5c1.3-2.1,2.2-4.4,2.7-7s0.8-5.3,0.8-8c0-2.7-0.3-5.4-0.8-8.1c-0.5-2.6-1.4-5-2.7-7c-1.3-2-3-3.7-5.2-5s-4.8-1.9-8-1.9s-5.8,0.6-7.9,1.9c-2.1,1.3-3.8,2.9-5.1,5c-1.3,2-2.2,4.4-2.7,7s-0.8,5.3-0.8,8.1C261.7,66.7,261.9,69.4,262.5,72z"/>
+          <path d="M343.7,29.7v8.7h0.3c2.3-3.7,5.2-6.4,8.7-8.1c3.5-1.7,7.4-2.5,11.6-2.5c5.4,0,10,1,13.9,3s7.1,4.7,9.7,8.1s4.5,7.3,5.7,11.7c1.2,4.5,1.9,9.1,1.9,14c0,4.6-0.6,9-1.9,13.2c-1.2,4.2-3.1,8-5.6,11.2c-2.5,3.3-5.6,5.9-9.4,7.8c-3.7,1.9-8.1,2.9-13.2,2.9c-4.2,0-8.1-0.9-11.7-2.6s-6.5-4.3-8.8-7.6h-0.3V122h-18.8V29.7H343.7z M368.1,84c2.1-1.2,3.7-2.8,5-4.8s2.2-4.3,2.7-6.9s0.8-5.3,0.8-8.1c0-2.7-0.3-5.4-0.9-8.1c-0.6-2.6-1.5-5-2.8-7.1s-3-3.7-5.1-5s-4.6-1.9-7.6-1.9c-3.1,0-5.7,0.6-7.7,1.9c-2.1,1.3-3.7,2.9-5,5c-1.3,2-2.2,4.4-2.7,7s-0.8,5.4-0.8,8.2c0,2.7,0.3,5.4,0.9,8.1c0.6,2.6,1.5,5,2.8,6.9c1.3,2,3,3.6,5.1,4.8c2.1,1.2,4.7,1.9,7.7,1.9C363.4,85.8,366,85.2,368.1,84z"/>
+          <path d="M405.8,50.8c0.3-4.4,1.4-8.1,3.3-11c1.9-2.9,4.4-5.2,7.4-7s6.4-3,10.1-3.8c3.7-0.7,7.5-1.1,11.3-1.1c3.4,0,6.9,0.2,10.4,0.7s6.7,1.4,9.7,2.8c2.9,1.4,5.3,3.4,7.1,5.9c1.9,2.5,2.8,5.8,2.8,10v35.6c0,3.1,0.2,6,0.5,8.9c0.4,2.8,1,4.9,1.9,6.3h-19c-0.4-1.1-0.6-2.1-0.9-3.2c-0.2-1.1-0.4-2.2-0.5-3.4c-3,3.1-6.5,5.2-10.6,6.5c-4.1,1.2-8.2,1.9-12.4,1.9c-3.3,0-6.3-0.4-9.1-1.2c-2.8-0.8-5.3-2-7.4-3.7s-3.8-3.8-5-6.3c-1.2-2.6-1.8-5.6-1.8-9.1c0-3.9,0.7-7.1,2-9.6c1.4-2.5,3.1-4.5,5.3-6c2.2-1.5,4.6-2.6,7.4-3.4c2.8-0.7,5.6-1.3,8.4-1.8c2.8-0.4,5.6-0.8,8.3-1.1c2.7-0.3,5.2-0.7,7.3-1.2c2.1-0.5,3.8-1.3,5-2.3s1.8-2.5,1.7-4.4c0-2-0.3-3.6-1-4.8s-1.5-2.1-2.6-2.8s-2.4-1.1-3.8-1.3c-1.5-0.2-3-0.3-4.7-0.3c-3.7,0-6.6,0.8-8.7,2.4c-2.1,1.6-3.4,4.2-3.7,7.9h-18.7L405.8,50.8L405.8,50.8z M449.2,64.6c-0.8,0.7-1.8,1.3-3,1.7c-1.2,0.4-2.5,0.7-3.8,1c-1.4,0.3-2.8,0.5-4.3,0.7s-3,0.4-4.5,0.7c-1.4,0.3-2.8,0.6-4.2,1.1c-1.4,0.4-2.6,1-3.6,1.8s-1.8,1.7-2.4,2.8c-0.6,1.1-0.9,2.6-0.9,4.4c0,1.7,0.3,3.1,0.9,4.2s1.5,2.1,2.5,2.7c1.1,0.7,2.3,1.1,3.7,1.4c1.4,0.3,2.9,0.4,4.4,0.4c3.7,0,6.6-0.6,8.6-1.9c2-1.2,3.5-2.7,4.5-4.4c1-1.7,1.6-3.5,1.8-5.2c0.2-1.8,0.3-3.2,0.3-4.2V64.6z"/>
+        </g>
+        <rect x="23.2" y="54.3" width="57.5" height="17.6"/>
+      </svg>
+    </div>
+    <div class="spacer"></div>
+    <div class="counter">
+      <span class="lbl">Premios</span>
+      <span class="num"><b id="prizeNow">0</b> / 10</span>
+    </div>
+    <div class="tools">
+      <button class="icon-btn" id="btnRules" title="Cómo se juega">?</button>
+      <button class="icon-btn" id="btnTickets" title="Generar boletos">&#127903;</button>
+      <button class="icon-btn" id="btnSound" title="Sonido">&#128266;</button>
+      <button class="icon-btn" id="btnReset" title="Reiniciar">&#8635;</button>
+    </div>
+  </header>
+
+  <div class="stage">
+    <div class="main">
+      <div class="eyebrow">Combinación <b id="comboNo">—</b> · di <span style="color:var(--hot);font-weight:800">¡BINGUNO!</span> si es la tuya</div>
+
+      <div class="slots-viewport">
+        <div class="slots-track" id="track"></div>
+      </div>
+
+      <div class="readout" id="readout">Pulsa <b>Empezar</b> para sacar las 4 primeras bolas.</div>
+
+      <div class="actions">
+        <button class="btn primary" id="btnDraw">SACAR BOLA <span class="kbd">Espacio</span></button>
+        <button class="btn hot" id="btnBinguno" disabled>¡BINGUNO! <span class="kbd">B</span></button>
+        <button class="btn ghost" id="btnAuto" disabled>Auto</button>
+      </div>
+
+      <div class="history-wrap">
+        <div class="section-h">Números que han salido <span class="count" id="histCount">0</span></div>
+        <div class="history" id="history"></div>
+      </div>
+    </div>
+
+    <aside class="rail">
+      <h2>Premios</h2>
+      <p>10 números ganadores</p>
+      <div class="prizes" id="prizes"></div>
+    </aside>
+  </div>
+
+  <footer class="credits">
+    <p class="c-story"><strong>BINGUNO</strong> se estrenó en la gala benéfica <strong>SOMOS UNO</strong> (2019, estadio del RCD Espanyol) ante <strong>1.000 jugadores</strong>, superando los objetivos de recaudación. Modelo matemático y simulación bajo la supervisión del <strong>Dr. J. A. Rodríguez</strong>.</p>
+    <p class="c-legal">Autores: <strong>Carlos Ortet</strong> · <strong>Juan Antonio Rodríguez</strong> · <strong>David Ortet</strong> &nbsp;·&nbsp; &copy; Zoopa (Elab Studio SL). Todos los derechos reservados &nbsp;·&nbsp; <a href="mailto:hola@zoopa.es">hola@zoopa.es</a></p>
+  </footer>
+</div>
+
+<!-- Start overlay -->
+<div class="overlay" id="overlay">
+  <div class="card">
+    <div style="color:var(--muted);letter-spacing:.16em;text-transform:uppercase;font-size:12px">Motor de sorteo</div>
+    <div class="big"><b>BING</b><span>UNO</span></div>
+    <p>Una rifa con truco: un <b style="color:var(--ink)">número de 4 cifras que se desliza</b>. Cada bola nueva empuja a la más antigua fuera. Se juega hasta repartir <b style="color:var(--ink)">10 premios</b>.</p>
+    <button class="btn primary" id="btnStart">Empezar sorteo &rarr; sacar 4 bolas</button>
+    <p style="margin:16px 0 0;font-size:13px">¿Primera vez? <a href="#" id="linkRules" style="color:var(--teal)">Lee las reglas</a></p>
+  </div>
+</div>
+
+<!-- Rules modal -->
+<div class="modal hidden" id="modalRules">
+  <div class="sheet">
+    <button class="btn ghost close" data-close>Cerrar</button>
+    <h2>Cómo se juega al BINGUNO</h2>
+    <p class="sub">Tenemos 10 premios para repartir y buscamos 10 números ganadores.</p>
+    <div class="rules">
+      <ol>
+        <li>Participas comprando <b>como mínimo 1 boleto</b> BINGUNO (un número de 4 cifras).</li>
+        <li>Comienza el sorteo sacando <b>4 bolas iniciales</b> de la gran urna transparente → primer número ganador posible:
+          <div class="eg"><b>1</b> · <b>5</b> · <b>6</b> · <b>2</b></div>
+          <br>Si es tu número, gritas <span class="shout">¡¡BINGUNO!!</span>
+        </li>
+        <li>Si no hay ganador, la <b>primera bola se elimina</b>, se mantienen las otras 3 en orden y se saca <b>una bola nueva</b> → nuevo número:
+          <div class="eg"><s>1</s> <b>5</b> · <b>6</b> · <b>2</b> · <b>9</b></div>
+        </li>
+        <li>Y así sucesivamente, bola a bola, hasta encontrar los <b>10 números ganadores</b>.</li>
+      </ol>
+      <div class="diagram">
+        <div style="color:var(--muted);font-size:12px;letter-spacing:.1em;text-transform:uppercase;margin-bottom:10px">La ventana que se desliza</div>
+        <div class="row"><span class="mini" style="--c:#e8912a">1</span><span class="mini" style="--c:#e5484d">5</span><span class="mini" style="--c:#0fb5b0">6</span><span class="mini" style="--c:#7c5cfc">2</span><span class="arrow">&nbsp;→ número <b style="color:var(--gold)">1562</b></span></div>
+        <div class="row"><span class="mini dead">1</span><span class="mini" style="--c:#e5484d">5</span><span class="mini" style="--c:#0fb5b0">6</span><span class="mini" style="--c:#7c5cfc">2</span><span class="mini" style="--c:#3da5ff">9</span><span class="arrow">&nbsp;→ número <b style="color:var(--gold)">5629</b></span></div>
+      </div>
+      <button class="btn ghost" id="btnPrintRules" style="margin-top:6px">Imprimir reglas</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tickets modal -->
+<div class="modal hidden" id="modalTickets">
+  <div class="sheet">
+    <button class="btn ghost close" data-close>Cerrar</button>
+    <h2>Generar boletos</h2>
+    <p class="sub">Números de 4 cifras, sin repetir dentro de la tanda.</p>
+    <div class="tk-controls">
+      <div class="field">
+        <label for="tkCount">Cantidad</label>
+        <input id="tkCount" type="number" min="1" max="200" value="24">
+      </div>
+      <button class="btn primary" id="btnGenTickets">Generar</button>
+      <button class="btn ghost" id="btnPrintTickets">Imprimir</button>
+    </div>
+    <div class="tickets-grid" id="ticketsGrid"></div>
+  </div>
+</div>
+
+<!-- Winner confirm -->
+<div class="modal hidden" id="modalWin">
+  <div class="sheet" style="max-width:440px;text-align:center">
+    <h2 style="margin-bottom:14px">¿Confirmar ganador?</h2>
+    <div id="winNum" style="font-weight:900;font-size:56px;letter-spacing:.14em;font-variant-numeric:tabular-nums;color:var(--gold);margin:6px 0 20px"></div>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <button class="btn ghost" data-close>Cancelar</button>
+      <button class="btn hot" id="btnConfirmWin">Sí, es ¡BINGUNO!</button>
+    </div>
+  </div>
+</div>
+
+<div class="banner hidden" id="banner"><div class="txt">¡BINGUNO!</div></div>
+<canvas id="confetti"></canvas>
+<div class="toast" id="toast"></div>
+<div id="printArea"></div>
+
+<script>
+"use strict";
+/* -------------------- Model -------------------- */
+const PALETTE = ["#e8912a","#e5484d","#0fb5b0","#7c5cfc","#3da5ff","#d6409f","#f76808","#46a758"];
+const WINDOW = 4, PRIZES = 10;
+
+const state = {
+  balls: [],          // current window: [{d, c}]
+  numbers: [],        // history: [{val, prize}]  (prize = 1..10 or null)
+  prizes: [],         // filled winning numbers, in order
+  started: false,
+  finished: false,
+  busy: false,
+  muted: false,
+  auto: null,
+};
+
+const $ = id => document.getElementById(id);
+const track = $("track");
+
+function randDigit(){ return Math.floor(Math.random()*10); }
+function randColor(){ return PALETTE[Math.floor(Math.random()*PALETTE.length)]; }
+function mkBall(){ return { d: randDigit(), c: randColor() }; }
+function currentVal(){ return state.balls.map(b=>b.d).join(""); }
+
+/* -------------------- Rendering -------------------- */
+function ballEl(b, cls){
+  const el = document.createElement("div");
+  el.className = "ball" + (cls ? " "+cls : "");
+  el.style.setProperty("--c", b.c);
+  el.innerHTML = '<span class="d">'+b.d+'</span>';
+  return el;
+}
+
+function renderPlaceholders(){
+  track.style.transition="none"; track.style.transform="none"; track.innerHTML="";
+  for(let i=0;i<WINDOW;i++){
+    const el=document.createElement("div");
+    el.className="ball placeholder"; el.innerHTML='<span class="d">?</span>';
+    track.appendChild(el);
+  }
+}
+
+function renderSteady(){
+  track.style.transition="none"; track.style.transform="none"; track.innerHTML="";
+  state.balls.forEach(b=> track.appendChild(ballEl(b)));
+  track.getBoundingClientRect(); // reflow
+  requestAnimationFrame(()=>{ track.style.transition=""; });
+}
+
+function renderHistory(){
+  const h=$("history"); h.innerHTML="";
+  const list=state.numbers;
+  for(let i=list.length-1;i>=0;i--){
+    const n=list[i];
+    const c=document.createElement("div");
+    c.className="chip"+(i===list.length-1?" current":"")+(n.prize?" won":"");
+    c.innerHTML=n.val+(n.prize?'<span class="tag">'+n.prize+'</span>':"");
+    h.appendChild(c);
+  }
+  $("histCount").textContent=list.length;
+  $("comboNo").textContent=list.length||"—";
+}
+
+function renderPrizes(){
+  const p=$("prizes"); p.innerHTML="";
+  for(let i=0;i<PRIZES;i++){
+    const filled=state.prizes[i];
+    const row=document.createElement("div");
+    row.className="prize"+(filled?" filled":"");
+    row.innerHTML='<div class="idx">'+(i+1)+'</div><div class="val">'+
+      (filled?filled:'<span class="dash">— — — —</span>')+'</div>';
+    p.appendChild(row);
+  }
+  $("prizeNow").textContent=state.prizes.length;
+}
+
+function updateReadout(){
+  if(state.finished){ $("readout").innerHTML="<b>¡Sorteo completo!</b> Los 10 premios repartidos."; return; }
+  if(!state.started){ $("readout").innerHTML="Pulsa <b>Empezar</b> para sacar las 4 primeras bolas."; return; }
+  $("readout").innerHTML="Número en juego: <b>"+currentVal()+"</b>";
+}
+
+/* -------------------- Game flow -------------------- */
+function start(){
+  state.started=true;
+  state.balls=[]; for(let i=0;i<WINDOW;i++) state.balls.push(mkBall());
+  track.style.transition="none"; track.style.transform="none"; track.innerHTML="";
+  state.balls.forEach((b,i)=>{
+    const el=ballEl(b,"enter"); el.style.animationDelay=(i*140)+"ms"; track.appendChild(el);
+    setTimeout(()=>sfxDraw(), i*140);
+  });
+  state.numbers=[{val:currentVal(), prize:null}];
+  $("overlay").classList.add("hidden");
+  $("btnBinguno").disabled=false; $("btnAuto").disabled=false;
+  $("btnDraw").innerHTML='SACAR BOLA <span class="kbd">Espacio</span>';
+  renderHistory(); renderPrizes(); updateReadout();
+}
+
+function drawOne(){
+  if(state.finished||state.busy) return;
+  if(!state.started){ start(); return; }
+  state.busy=true;
+  const nb=mkBall();
+  // logical update for history is immediate; balls array updates when slide ends
+  const nextVal=(state.balls.slice(1).map(b=>b.d).join(""))+nb.d;
+  state.numbers.push({val:nextVal, prize:null});
+  renderHistory();
+  sfxDraw();
+
+  // slide animation: append new ball, translate left by one slot, drop the oldest
+  const el=ballEl(nb); track.appendChild(el);
+  track.firstChild.classList.add("leaving");
+  track.getBoundingClientRect(); // reflow
+  track.style.transition="transform .5s cubic-bezier(.2,.85,.25,1)";
+  track.style.transform="translateX(calc(-1 * (var(--ball) + var(--gap))))";
+
+  let done=false;
+  const finalize=()=>{
+    if(done) return; done=true;
+    state.balls.shift(); state.balls.push(nb);
+    renderSteady(); updateReadout();
+    state.busy=false;
+    if(state.auto && !state.finished){ /* keep going, handled by interval */ }
+  };
+  track.addEventListener("transitionend", function te(e){
+    if(e.propertyName==="transform"){ track.removeEventListener("transitionend",te); finalize(); }
+  });
+  setTimeout(finalize, 750); // safety
+}
+
+function toggleAuto(){
+  if(state.auto){
+    clearInterval(state.auto); state.auto=null; $("btnAuto").textContent="Auto"; $("btnAuto").classList.remove("primary");
+  } else {
+    if(!state.started) start();
+    $("btnAuto").textContent="Parar"; $("btnAuto").classList.add("primary");
+    state.auto=setInterval(()=>{
+      if(state.finished){ toggleAuto(); return; }
+      if(!state.busy) drawOne();
+    }, 1400);
+  }
+}
+
+/* -------------------- Winner -------------------- */
+function askBinguno(){
+  if(!state.started||state.finished||state.busy) return;
+  $("winNum").textContent=currentVal();
+  $("modalWin").classList.remove("hidden");
+}
+function confirmWin(){
+  $("modalWin").classList.add("hidden");
+  const idx=state.numbers.length-1;
+  const prizeN=state.prizes.length+1;
+  state.numbers[idx].prize=prizeN;
+  state.prizes.push(state.numbers[idx].val);
+  renderHistory(); renderPrizes();
+  // celebrate
+  [...track.children].forEach(b=>{ b.classList.remove("win"); void b.offsetWidth; b.classList.add("win"); });
+  showBanner(); confetti(); sfxWin();
+  if(state.prizes.length>=PRIZES){
+    state.finished=true;
+    $("btnDraw").disabled=true; $("btnBinguno").disabled=true;
+    if(state.auto) toggleAuto();
+    updateReadout();
+    setTimeout(()=>toast("¡Sorteo completo! 10/10 premios."),1400);
+  } else {
+    updateReadout();
+    toast("Premio "+prizeN+" registrado: "+state.prizes[prizeN-1]);
+  }
+}
+
+function showBanner(){
+  const b=$("banner"); b.classList.remove("hidden");
+  const t=b.querySelector(".txt"); t.style.animation="none"; void t.offsetWidth; t.style.animation="";
+  setTimeout(()=>b.classList.add("hidden"),1500);
+}
+
+/* -------------------- Confetti (tiny, no libs) -------------------- */
+const cv=$("confetti"), cx=cv.getContext("2d");
+let confParts=[], confRAF=null;
+function sizeCanvas(){ cv.width=innerWidth*devicePixelRatio; cv.height=innerHeight*devicePixelRatio; }
+sizeCanvas(); addEventListener("resize",()=>{ sizeCanvas(); });
+function confetti(){
+  const W=cv.width,H=cv.height,dpr=devicePixelRatio;
+  for(let i=0;i<140;i++){
+    confParts.push({x:W/2+(Math.random()-.5)*200*dpr,y:H*0.35,vx:(Math.random()-.5)*14*dpr,
+      vy:(Math.random()*-14-4)*dpr,g:(0.4+Math.random()*0.3)*dpr,
+      s:(6+Math.random()*7)*dpr,c:PALETTE[i%PALETTE.length],r:Math.random()*6,vr:(Math.random()-.5)*0.4,life:120});
+  }
+  if(!confRAF) confRAF=requestAnimationFrame(confTick);
+}
+function confTick(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  confParts=confParts.filter(p=>p.life>0&&p.y<cv.height+40);
+  confParts.forEach(p=>{
+    p.vy+=p.g; p.x+=p.vx; p.y+=p.vy; p.r+=p.vr; p.life--;
+    cx.save(); cx.translate(p.x,p.y); cx.rotate(p.r); cx.fillStyle=p.c;
+    cx.fillRect(-p.s/2,-p.s/2,p.s,p.s*0.6); cx.restore();
+  });
+  if(confParts.length) confRAF=requestAnimationFrame(confTick);
+  else { cx.clearRect(0,0,cv.width,cv.height); confRAF=null; }
+}
+
+/* -------------------- Sound (Web Audio, no files) -------------------- */
+let actx=null;
+function ac(){ if(!actx){ try{ actx=new (window.AudioContext||window.webkitAudioContext)(); }catch(e){} } return actx; }
+function tone(freq,dur,type,vol,when){
+  if(state.muted) return; const a=ac(); if(!a) return;
+  const t=a.currentTime+(when||0);
+  const o=a.createOscillator(), g=a.createGain();
+  o.type=type||"sine"; o.frequency.value=freq; o.connect(g); g.connect(a.destination);
+  g.gain.setValueAtTime(0,t); g.gain.linearRampToValueAtTime(vol||0.12,t+0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001,t+dur);
+  o.start(t); o.stop(t+dur+0.03);
+}
+function sfxDraw(){ tone(220+Math.random()*80,0.09,"triangle",0.10); tone(660,0.14,"sine",0.06,0.03); }
+function sfxWin(){ const s=[523,659,784,1046]; s.forEach((f,i)=>tone(f,0.5,"triangle",0.14,i*0.09)); tone(1568,0.6,"sine",0.08,0.4); }
+
+/* -------------------- Tickets -------------------- */
+function genTickets(n){
+  n=Math.max(1,Math.min(200,n|0));
+  const set=new Set(); const out=[];
+  while(out.length<n && set.size<10000){
+    const v=String(Math.floor(Math.random()*10000)).padStart(4,"0");
+    if(!set.has(v)){ set.add(v); out.push(v); }
+  }
+  return out;
+}
+function renderTickets(nums){
+  const g=$("ticketsGrid"); g.innerHTML="";
+  nums.forEach((v,i)=>{
+    const t=document.createElement("div"); t.className="ticket";
+    t.innerHTML='<div class="tk-brand">BINGUNO · by Zoopa</div>'+
+      '<div class="tk-num"><span>'+v+'</span></div>'+
+      '<div class="tk-serial">Nº BG-'+String(i+1).padStart(4,"0")+'</div>';
+    g.appendChild(t);
+  });
+  g.dataset.nums=JSON.stringify(nums);
+}
+function printTickets(){
+  const nums=JSON.parse($("ticketsGrid").dataset.nums||"[]");
+  if(!nums.length){ toast("Genera boletos primero."); return; }
+  let html='<div class="p-tickets">';
+  nums.forEach((v,i)=>{ html+='<div class="p-ticket"><div class="b">BINGUNO · by Zoopa</div><div class="n">'+v+'</div><div class="s">Nº BG-'+String(i+1).padStart(4,"0")+'</div></div>'; });
+  html+='</div>';
+  $("printArea").innerHTML=html; window.print();
+}
+function printRules(){
+  $("printArea").innerHTML='<div class="p-rules"><h1>BINGUNO</h1>'+
+    '<p>Tenemos 10 premios para repartir y buscamos 10 números ganadores.</p><ol>'+
+    '<li>Participas comprando como mínimo 1 boleto BINGUNO (un número de 4 cifras).</li>'+
+    '<li>Se sacan 4 bolas iniciales de la urna transparente &rarr; primer número ganador posible (p. ej. 1-5-6-2). Si es tu número, gritas &iexcl;&iexcl;BINGUNO!!</li>'+
+    '<li>Si no hay ganador, la primera bola se elimina, se mantienen las otras 3 en orden y se saca una bola nueva &rarr; nuevo número (p. ej. 5-6-2-9).</li>'+
+    '<li>Y así sucesivamente, bola a bola, hasta encontrar los 10 números ganadores del BINGUNO.</li>'+
+    '</ol></div>';
+  window.print();
+}
+
+/* -------------------- UI wiring -------------------- */
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(t._t); t._t=setTimeout(()=>t.classList.remove("show"),2600); }
+function openModal(id){ $(id).classList.remove("hidden"); }
+function closeModals(){ document.querySelectorAll(".modal").forEach(m=>m.classList.add("hidden")); }
+
+function resetGame(){
+  if(state.started && !confirm("¿Reiniciar el sorteo? Se borran números y premios.")) return;
+  if(state.auto) toggleAuto();
+  Object.assign(state,{balls:[],numbers:[],prizes:[],started:false,finished:false,busy:false});
+  $("btnDraw").disabled=false; $("btnBinguno").disabled=true; $("btnAuto").disabled=true;
+  renderPlaceholders(); renderHistory(); renderPrizes(); updateReadout();
+  $("overlay").classList.remove("hidden");
+}
+
+$("btnStart").onclick=start;
+$("linkRules").onclick=(e)=>{ e.preventDefault(); openModal("modalRules"); };
+$("btnDraw").onclick=drawOne;
+$("btnBinguno").onclick=askBinguno;
+$("btnAuto").onclick=toggleAuto;
+$("btnRules").onclick=()=>openModal("modalRules");
+$("btnTickets").onclick=()=>openModal("modalTickets");
+$("btnReset").onclick=resetGame;
+$("btnConfirmWin").onclick=confirmWin;
+$("btnGenTickets").onclick=()=>renderTickets(genTickets(parseInt($("tkCount").value,10)));
+$("btnPrintTickets").onclick=printTickets;
+$("btnPrintRules").onclick=printRules;
+$("btnSound").onclick=()=>{
+  state.muted=!state.muted;
+  $("btnSound").innerHTML=state.muted?"&#128263;":"&#128266;";
+  $("btnSound").classList.toggle("off",state.muted);
+  if(!state.muted){ ac(); tone(660,0.12,"sine",0.1); }
+};
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=closeModals);
+document.querySelectorAll(".modal").forEach(m=>m.addEventListener("click",e=>{ if(e.target===m) closeModals(); }));
+
+document.addEventListener("keydown",e=>{
+  if(e.target.tagName==="INPUT") return;
+  if(e.code==="Space"){ e.preventDefault(); if(document.querySelector(".modal:not(.hidden)")) return; drawOne(); }
+  else if(e.key==="b"||e.key==="B"){ askBinguno(); }
+  else if(e.key==="Escape"){ closeModals(); }
+});
+
+/* -------------------- Init -------------------- */
+renderPlaceholders(); renderHistory(); renderPrizes(); updateReadout();
+</script>
+</body>
+</html>
