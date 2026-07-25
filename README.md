@@ -2,7 +2,7 @@
 
 **Juego original de Zoopa** — una rifa/bingo con mecánica de **ventana deslizante** de 4 cifras y 10 premios. Este repo rescata el juego, lo documenta y lo reconstruye en digital.
 
-> Estrenado en la gala benéfica **«Somos Uno»** (2019, estadio del RCD Espanyol) ante **1.000 jugadores**. **Superó los objetivos de recaudación: +400.000 €** para la fundación **Invest for Children** y el **Hospital Sant Joan de Déu**.
+> Estrenado en la gala benéfica **«Somos Uno»** (2019, estadio del RCD Espanyol) ante **1.000 jugadores**. **Récord histórico de recaudación de la gala: x3 frente al año anterior**, para la fundación **Invest for Children** y el **Hospital Sant Joan de Déu**.
 
 ## Jugar
 
@@ -23,6 +23,7 @@ Pensado para **proyectar en pantalla grande** durante un evento.
 | [`binguno.html`](binguno.html) | **Motor de sorteo** jugable. Un solo archivo, sin dependencias, offline. |
 | [`REGLAS-BINGUNO.md`](REGLAS-BINGUNO.md) | Reglas canónicas (rescatadas del email original). |
 | [`HISTORIA-Y-PRODUCTO-BINGUNO.md`](HISTORIA-Y-PRODUCTO-BINGUNO.md) | Historia, ficha de producto y caso «Somos Uno». |
+| [`onepager-binguno-20260725.html`](onepager-binguno-20260725.html) · [PDF](onepager-binguno-20260725.pdf) | **One-pager / caso**: características técnicas, ventajas vs. bingo tradicional y modelo matemático. |
 
 ## Cómo funciona (mecánica)
 

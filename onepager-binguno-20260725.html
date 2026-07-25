@@ -1,0 +1,779 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>BINGUNO · Caso Somos Uno (Zoopa)</title>
+  <style>
+    /* ============================================================
+       MCZOOPA TEMPLATE · v2.1 (11 jun 2026)
+       v2.1 changes:
+       - Branding al pie con LOGOS reales (ZOOPA + producto), sin wordmark de texto
+       v2 changes:
+       - Eliminados border-left gruesos (eran "Claude-marker")
+       - Cover page real con asset prominente + métrica destacada
+       - Print headers/footers con título corriente + page numbers
+       - Componentes data-viz pure-CSS: bar-chart, progress, delta
+       ============================================================ */
+
+    /* ===== PAGED MEDIA con running headers + page numbers ===== */
+    @page {
+      size: A4;
+      margin: 2cm 1.5cm 2cm 1.5cm;
+      @top-left {
+        content: string(doc-title);
+        font-family: 'Georgia', serif;
+        font-size: 8pt;
+        color: #888;
+        margin-bottom: 5mm;
+      }
+      @top-right {
+        content: string(doc-section);
+        font-family: 'Georgia', serif;
+        font-size: 8pt;
+        color: #888;
+        margin-bottom: 5mm;
+      }
+      @bottom-center {
+        content: "Página " counter(page) " de " counter(pages);
+        font-family: 'Georgia', serif;
+        font-size: 8pt;
+        color: #999;
+        margin-top: 5mm;
+      }
+      @bottom-right {
+        content: "";
+        font-family: 'Georgia', serif;
+        font-size: 7pt;
+        color: #bbb;
+        margin-top: 5mm;
+      }
+    }
+
+    @page :first {
+      @top-left { content: ""; }
+      @top-right { content: ""; }
+      @bottom-center { content: ""; }
+      @bottom-right { content: ""; }
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Georgia', serif;
+      font-size: 10.5pt;
+      line-height: 1.42;
+      color: #1a1a1a;
+      background: #fff;
+      max-width: 210mm;
+      margin: 0 auto;
+      padding: 40px;
+      string-set: doc-title attr(data-title);
+    }
+
+    /* ============================================================
+       COVER PAGE — primera página standalone con asset prominente
+       ============================================================ */
+    .cover {
+      page-break-after: always;
+      min-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 60px 20px 40px;
+    }
+
+    .cover-eyebrow {
+      font-size: 10pt;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      color: #666;
+      margin-bottom: 30px;
+    }
+
+    .cover h1 {
+      font-size: 42pt;
+      font-weight: 400;
+      letter-spacing: -1.5px;
+      line-height: 1.1;
+      margin-bottom: 20px;
+      max-width: 90%;
+    }
+
+    .cover-subtitle {
+      font-size: 15pt;
+      font-style: italic;
+      color: #555;
+      max-width: 80%;
+      margin-bottom: 50px;
+      line-height: 1.4;
+    }
+
+    .cover-headline-metric {
+      background: #0a0a0a;
+      color: #fff;
+      padding: 30px 35px;
+      margin: 30px 0 50px;
+      max-width: 90%;
+    }
+
+    .cover-headline-metric .metric-value {
+      font-size: 48pt;
+      font-weight: 700;
+      letter-spacing: -2px;
+      line-height: 1;
+    }
+
+    .cover-headline-metric .metric-label {
+      font-size: 11pt;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-top: 10px;
+      opacity: 0.7;
+    }
+
+    .cover-asset {
+      text-align: center;
+      margin: 30px 0;
+    }
+
+    .cover-asset img {
+      max-width: 100%;
+      height: auto;
+    }
+
+    .cover-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      padding-top: 30px;
+      border-top: 1px solid #ccc;
+      font-size: 10pt;
+    }
+
+    .cover-author {
+      color: #333;
+    }
+
+    .cover-author strong {
+      display: block;
+      font-size: 12pt;
+      margin-bottom: 3px;
+    }
+
+    .cover-date {
+      text-align: right;
+      color: #666;
+    }
+
+    .cover-brand {
+      font-size: 9pt;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #000;
+    }
+    .cover-brand-logo { margin-top: 8px; }
+    .cover-brand-logo img { height: 24px; width: auto; }
+
+    /* ============================================================
+       HEADER (en docs sin cover, primera sección)
+       ============================================================ */
+    .header {
+      border-bottom: 1px solid #000;
+      padding-bottom: 20px;
+      margin-bottom: 30px;
+      string-set: doc-section "Introducción";
+    }
+    .header h1 { font-size: 24pt; font-weight: 400; letter-spacing: -0.5px; margin-bottom: 8px; }
+    .header .subtitle { font-size: 11pt; color: #666; font-style: italic; }
+    .header .date { font-size: 9pt; color: #999; margin-top: 10px; }
+
+    /* ============================================================
+       EXECUTIVE SUMMARY — SIN border-left gruesa
+       v2: sutil dark background, padding generoso, sin barra lateral
+       ============================================================ */
+    .exec-summary {
+      background: #f3f3f3;
+      padding: 22px 28px;
+      margin-bottom: 22px;
+      border-radius: 2px;
+    }
+    .exec-summary h2 {
+      font-size: 10pt;
+      text-transform: uppercase;
+      letter-spacing: 2px;
+      margin-bottom: 14px;
+      font-weight: 700;
+      color: #000;
+    }
+    .exec-summary p { font-size: 11pt; margin-bottom: 10px; }
+    .exec-summary strong { color: #b30000; }
+
+    /* ============================================================
+       SECTIONS — número minimalista en lugar de cuadrado negro
+       ============================================================ */
+    .section {
+      margin-bottom: 20px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: baseline;
+      margin-bottom: 18px;
+      border-bottom: 1px solid #ddd;
+      padding-bottom: 10px;
+      page-break-after: avoid;
+    }
+    table, .grid-2, .grid-3, .copy-box, .insight-box, .final-section { page-break-inside: avoid; }
+
+    .section-number {
+      font-size: 9pt;
+      font-weight: 700;
+      letter-spacing: 2px;
+      color: #888;
+      margin-right: 18px;
+      text-transform: uppercase;
+    }
+
+    .section-number::before {
+      content: "§ ";
+      color: #ccc;
+    }
+
+    .section-title {
+      font-size: 15pt;
+      font-weight: 600;
+      flex: 1;
+      string-set: doc-section content();
+    }
+
+    .section-time {
+      font-size: 9pt;
+      color: #666;
+      background: #f0f0f0;
+      padding: 4px 10px;
+      border-radius: 2px;
+    }
+
+    /* ============================================================
+       BOXES — SIN border-left gruesa (v2)
+       Diferenciación solo por background sutil + tag inline
+       ============================================================ */
+    .problem-box {
+      background: #fef3f3;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      font-size: 10pt;
+      border-radius: 2px;
+    }
+    .problem-box::before {
+      content: "PROBLEMA";
+      display: inline-block;
+      font-size: 8pt;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #b30000;
+      background: #fff;
+      padding: 2px 8px;
+      margin-right: 10px;
+      border-radius: 2px;
+    }
+
+    .solution-box {
+      background: #f0f8f0;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      font-size: 10pt;
+      border-radius: 2px;
+    }
+    .solution-box::before {
+      content: "SOLUCIÓN";
+      display: inline-block;
+      font-size: 8pt;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #1f6b1f;
+      background: #fff;
+      padding: 2px 8px;
+      margin-right: 10px;
+      border-radius: 2px;
+    }
+
+    .insight-box {
+      background: #fef9ed;
+      padding: 14px 18px;
+      margin-bottom: 14px;
+      font-size: 10pt;
+      border-radius: 2px;
+    }
+    .insight-box::before {
+      content: "INSIGHT";
+      display: inline-block;
+      font-size: 8pt;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: #8a5800;
+      background: #fff;
+      padding: 2px 8px;
+      margin-right: 10px;
+      border-radius: 2px;
+    }
+
+    .copy-box {
+      background: #f5f5f5;
+      padding: 16px 20px;
+      margin: 14px 0;
+      font-family: 'Consolas', 'Monaco', monospace;
+      font-size: 9.5pt;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      position: relative;
+      border-radius: 2px;
+    }
+    .copy-box::before {
+      content: "COPIAR";
+      position: absolute;
+      top: -9px;
+      right: 12px;
+      background: #000;
+      color: #fff;
+      font-size: 7pt;
+      padding: 3px 9px;
+      font-family: 'Georgia', serif;
+      letter-spacing: 1.5px;
+      font-weight: 700;
+    }
+
+    /* ============================================================
+       CHECKLIST + TABLES
+       ============================================================ */
+    .checklist { list-style: none; margin: 15px 0; }
+    .checklist li {
+      display: flex;
+      align-items: flex-start;
+      margin-bottom: 9px;
+      font-size: 10pt;
+    }
+    .checkbox {
+      width: 14px;
+      height: 14px;
+      border: 1.5px solid #333;
+      margin-right: 11px;
+      margin-top: 3px;
+      flex-shrink: 0;
+      border-radius: 2px;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 15px 0;
+      font-size: 10pt;
+    }
+    th {
+      background: #1a1a1a;
+      color: #fff;
+      text-align: left;
+      padding: 9px 12px;
+      font-weight: 500;
+      font-size: 9pt;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    td {
+      padding: 10px 12px;
+      border-bottom: 1px solid #eaeaea;
+      vertical-align: top;
+    }
+    tr:nth-child(even) { background: #fafafa; }
+    .td-current { color: #999; text-decoration: line-through; }
+    .td-new { color: #1f6b1f; font-weight: 600; }
+    .td-label { font-weight: 600; }
+
+    /* ============================================================
+       METRICS BOX — SIN border-left gruesa (v2)
+       ============================================================ */
+    .metrics-box {
+      background: #f3f3f3;
+      padding: 20px 24px;
+      margin: 18px 0;
+      border-radius: 2px;
+    }
+    .metrics-box h4 {
+      font-size: 10pt;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      margin-bottom: 14px;
+      font-weight: 700;
+    }
+    .metric-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 6px 0;
+      font-size: 10pt;
+      border-bottom: 1px dotted #ccc;
+    }
+    .metric-row:last-child { border-bottom: none; }
+    .metric-value {
+      font-weight: 700;
+      font-family: 'Consolas', monospace;
+    }
+
+    /* ============================================================
+       DATA VIZ COMPONENTS (v2 nuevos) — pure CSS
+       ============================================================ */
+
+    /* Horizontal bar chart */
+    .bar-chart {
+      margin: 18px 0;
+    }
+    .bar-chart .bar-row {
+      display: grid;
+      grid-template-columns: 140px 1fr 60px;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      font-size: 10pt;
+    }
+    .bar-chart .bar-label {
+      text-align: right;
+      color: #333;
+      font-weight: 500;
+    }
+    .bar-chart .bar-track {
+      background: #f0f0f0;
+      height: 18px;
+      border-radius: 2px;
+      overflow: hidden;
+      position: relative;
+    }
+    .bar-chart .bar-fill {
+      height: 100%;
+      background: #1a1a1a;
+      width: var(--pct, 0%);
+      transition: width 0.3s;
+    }
+    .bar-chart .bar-fill.accent {
+      background: #b30000;
+    }
+    .bar-chart .bar-fill.positive {
+      background: #1f6b1f;
+    }
+    .bar-chart .bar-value {
+      font-family: 'Consolas', monospace;
+      font-weight: 700;
+      font-size: 9pt;
+      color: #333;
+    }
+
+    /* Progress bar (estado individual) */
+    .progress-bar {
+      margin: 14px 0;
+    }
+    .progress-bar .progress-label {
+      display: flex;
+      justify-content: space-between;
+      font-size: 9pt;
+      color: #666;
+      margin-bottom: 5px;
+      font-weight: 500;
+    }
+    .progress-bar .progress-track {
+      background: #f0f0f0;
+      height: 8px;
+      border-radius: 1px;
+      overflow: hidden;
+    }
+    .progress-bar .progress-fill {
+      height: 100%;
+      background: #1a1a1a;
+      width: var(--pct, 0%);
+    }
+
+    /* Delta indicator (cambio vs baseline) */
+    .delta {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
+      border-radius: 2px;
+      font-size: 9pt;
+      font-weight: 700;
+      font-family: 'Consolas', monospace;
+    }
+    .delta.positive {
+      background: #ddf4dd;
+      color: #1f6b1f;
+    }
+    .delta.positive::before {
+      content: "▲ ";
+      margin-right: 3px;
+    }
+    .delta.negative {
+      background: #fadddd;
+      color: #b30000;
+    }
+    .delta.negative::before {
+      content: "▼ ";
+      margin-right: 3px;
+    }
+    .delta.neutral {
+      background: #eaeaea;
+      color: #555;
+    }
+    .delta.neutral::before {
+      content: "= ";
+      margin-right: 3px;
+    }
+
+    /* Comparison side-by-side */
+    .compare-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 16px;
+      margin: 18px 0;
+    }
+    .compare-cell {
+      padding: 18px;
+      background: #f5f5f5;
+      border-radius: 2px;
+    }
+    .compare-cell.before {
+      background: #fef3f3;
+    }
+    .compare-cell.after {
+      background: #f0f8f0;
+    }
+    .compare-cell-label {
+      font-size: 8pt;
+      text-transform: uppercase;
+      letter-spacing: 1.5px;
+      font-weight: 700;
+      color: #666;
+      margin-bottom: 10px;
+    }
+    .compare-cell-value {
+      font-size: 24pt;
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1.1;
+    }
+    .compare-cell-detail {
+      font-size: 9.5pt;
+      color: #555;
+      margin-top: 8px;
+    }
+
+    /* Sparkline placeholder (CSS only, conceptual) */
+    .sparkline {
+      display: inline-block;
+      width: 80px;
+      height: 18px;
+      background: linear-gradient(to right, #eee 0%, #eee 20%, #ccc 20%, #ccc 40%, #999 40%, #999 70%, #1a1a1a 70%, #1a1a1a 100%);
+      vertical-align: middle;
+      margin: 0 5px;
+      border-radius: 1px;
+    }
+
+    /* ============================================================
+       OTROS
+       ============================================================ */
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 15px 0; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin: 15px 0; }
+    .grid-item {
+      display: flex;
+      align-items: flex-start;
+      padding: 10px 12px;
+      background: #fafafa;
+      font-size: 9.5pt;
+      border-radius: 2px;
+    }
+
+    .timeline {
+      margin: 18px 0 18px 0;
+    }
+    .timeline-item {
+      padding: 10px 14px;
+      margin-bottom: 8px;
+      background: #f7f7f7;
+      border-radius: 2px;
+    }
+    .timeline-date {
+      font-size: 9pt;
+      font-weight: 700;
+      color: #666;
+      letter-spacing: 1px;
+      text-transform: uppercase;
+    }
+    .timeline-content {
+      font-size: 10pt;
+      margin-top: 4px;
+    }
+
+    .page-break {
+      page-break-before: always;
+    }
+
+    .final-section {
+      background: #f3f3f3;
+      padding: 20px 24px;
+      margin-top: 18px;
+      border-radius: 2px;
+    }
+
+    /* ============================================================
+       FOOTER (último, no en cada página — page footer va en @page)
+       ============================================================ */
+    footer {
+      margin-top: 24px;
+      padding-top: 18px;
+      border-top: 2px solid #000;
+    }
+    /* Branding al pie con LOGOS (v2.1 · default). Sin wordmark de texto. */
+    .footer-logos {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .footer-logos img { height: 17px; width: auto; }
+    .footer-logos .sep { width: 1px; height: 34px; background: #ddd; }
+    .footer-info {
+      display: flex;
+      justify-content: space-between;
+      font-size: 8pt;
+      color: #999;
+    }
+    .footer-info strong { color: #666; }
+    .footer-info a { color: #666; text-decoration: none; }
+    .footer-note {
+      margin-top: 20px;
+      padding-top: 10px;
+      font-size: 8pt;
+      color: #999;
+      text-align: center;
+    }
+    .footer-note .internal { font-size: 7pt; }
+
+    @media print {
+      body { padding: 0; }
+      .section { page-break-inside: avoid; }
+    }
+  
+    /* fix: contenido de checklist como bloque único (evita columnas flex) */
+    .checklist li { flex-wrap: nowrap; }
+    .checklist .cl-t { flex: 1 1 auto; min-width: 0; }
+  </style>
+</head>
+<body data-title="BINGUNO · Caso Somos Uno">
+
+  <div class="header" style="border-bottom:2px solid #000">
+    <div style="font-size:9pt;text-transform:uppercase;letter-spacing:2px;color:#888;margin-bottom:10px">Caso · Formato propio de recaudación</div>
+    <h1 style="font-size:25pt">BINGUNO: el juego que triplicó la recaudación de una gala benéfica</h1>
+    <div class="subtitle">Un formato de sorteo propio de Zoopa. Estrenado en la gala benéfica Somos Uno (2019, estadio del RCD Espanyol) ante 1.000 jugadores.</div>
+  </div>
+
+  <div class="grid-3" style="margin-bottom:28px">
+    <div style="background:#0a0a0a;color:#fff;padding:18px 20px;border-radius:2px">
+      <div style="font-size:28pt;font-weight:700;letter-spacing:-1px;line-height:1">x3</div>
+      <div style="font-size:8pt;text-transform:uppercase;letter-spacing:1.2px;opacity:.7;margin-top:8px">Recaudación vs. año anterior. Récord histórico</div>
+    </div>
+    <div style="background:#f3f3f3;padding:18px 20px;border-radius:2px">
+      <div style="font-size:28pt;font-weight:700;letter-spacing:-1px;line-height:1">1.000</div>
+      <div style="font-size:8pt;text-transform:uppercase;letter-spacing:1.2px;color:#666;margin-top:8px">Jugadores simultáneos</div>
+    </div>
+    <div style="background:#f3f3f3;padding:18px 20px;border-radius:2px">
+      <div style="font-size:28pt;font-weight:700;letter-spacing:-1px;line-height:1">10</div>
+      <div style="font-size:8pt;text-transform:uppercase;letter-spacing:1.2px;color:#666;margin-top:8px">Premios, 10 picos de emoción</div>
+    </div>
+  </div>
+
+  <div class="exec-summary">
+    <h2>En una línea</h2>
+    <p><strong>BINGUNO convierte un sorteo en un espectáculo de tensión continua.</strong> Cada bola que sale genera un número entero nuevo, así que las 1.000 personas de la sala vuelven a mirar su boleto en cada tirada. No es un bingo de cartón; es un motor de recaudación diseñado para galas.</p>
+    <p>Beneficiarios en 2019: la fundación <strong>Invest for Children</strong> y el <strong>Hospital Sant Joan de Déu</strong>. El juego <strong>triplicó la recaudación del año anterior</strong> y marcó el récord histórico de la gala.</p>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-number">Sección 1</div>
+      <div class="section-title">La mecánica: una ventana que se desliza</div>
+    </div>
+    <p>Cada boleto es un número de <strong>4 cifras</strong> (0000 a 9999). El sorteo empieza sacando 4 bolas de la urna, que forman el primer número ganador. A partir de ahí, <strong>cada bola nueva expulsa a la más antigua</strong> y crea un número nuevo, en cadena continua, hasta repartir los 10 premios.</p>
+    <div class="copy-box">Bolas que salen:  1  5  6  2  9  4 ...
+
+  [1 5 6 2]            ->  1562   (primer numero)
+     [5 6 2 9]         ->  5629   (cae el 1, entra el 9)
+        [6 2 9 4]      ->  6294   (cae el 5, entra el 4)</div>
+    <div class="insight-box">Tu número puede aparecer en cualquier deslizamiento. Ves cómo tus cifras se acercan bola a bola. La tensión no se guarda para el final; dura toda la partida.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-number">Sección 2</div>
+      <div class="section-title">Características técnicas</div>
+    </div>
+    <table>
+      <tr><th>Elemento</th><th>Detalle</th></tr>
+      <tr><td class="td-label">Espacio de juego</td><td>10.000 combinaciones posibles (de 0000 a 9999)</td></tr>
+      <tr><td class="td-label">Unidad de sorteo</td><td>1 bola (un dígito de 0 a 9) genera 1 número nuevo</td></tr>
+      <tr><td class="td-label">Premios</td><td>10 números ganadores, dosificados a lo largo del evento</td></tr>
+      <tr><td class="td-label">Motor digital</td><td>Aplicación autocontenida y proyectable; sortea, valida y lleva el registro en vivo</td></tr>
+      <tr><td class="td-label">Boletos</td><td>Talonario de 4 cifras, generables e imprimibles desde el propio motor</td></tr>
+      <tr><td class="td-label">Despliegue</td><td>Un solo archivo HTML, sin dependencias; funciona offline y en cualquier hosting</td></tr>
+    </table>
+    <p style="font-size:10pt;color:#555;margin-top:6px">Motor en vivo: <strong><a href="https://zoopa-smart-agency.github.io/binguno/" style="color:#000">zoopa-smart-agency.github.io/binguno</a></strong></p>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-number">Sección 3</div>
+      <div class="section-title">El modelo matemático</div>
+    </div>
+    <p>BINGUNO es una <strong>ventana deslizante sobre un flujo de dígitos aleatorios</strong>. Esa estructura es lo que lo hace eficiente y, sobre todo, controlable.</p>
+    <div class="grid-2">
+      <div class="grid-item" style="flex-direction:column">
+        <strong style="font-size:10.5pt;margin-bottom:5px">Eficiencia (estructura de De Bruijn)</strong>
+        <span>Sacar 4 bolas nuevas por número gastaría 40.000 bolas para recorrer las 10.000 combinaciones. Deslizando, cada bola es un número: bastan 10.000. El sorteo rinde cuatro veces más por bola.</span>
+      </div>
+      <div class="grid-item" style="flex-direction:column">
+        <strong style="font-size:10.5pt;margin-bottom:5px">Probabilidad y ritmo</strong>
+        <span>Cada tirada iguala un número concreto con probabilidad de 1 entre 10.000. Con M boletos vivos, sale un premio cada 10.000/M bolas aproximadamente. Con 1.000 boletos, del orden de 10 bolas por premio.</span>
+      </div>
+    </div>
+    <div class="insight-box"><strong>Por qué importa para un evento:</strong> el ritmo es de diseño, no de azar. La simulación fija cuántos boletos y cuántos premios hacen falta para que la partida genere tensión sostenida y cierre dentro del tiempo de la gala. Modelo matemático y simulación desarrollados bajo la supervisión del Dr. J. A. Rodríguez.</div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-number">Sección 4</div>
+      <div class="section-title">Ventajas frente a un bingo tradicional</div>
+    </div>
+    <table>
+      <tr><th>Dimensión</th><th>Bingo tradicional</th><th>BINGUNO</th></tr>
+      <tr><td class="td-label">Atención de la sala</td><td class="td-current">Se marca cartón; el interés se concentra al final</td><td class="td-new">Cada bola es un número nuevo: todos revisan su boleto en cada tirada</td></tr>
+      <tr><td class="td-label">Momentos de premio</td><td class="td-current">Uno o dos (línea y bingo)</td><td class="td-new">10 picos de emoción, dosificables</td></tr>
+      <tr><td class="td-label">El boleto</td><td class="td-current">Cartón de 15 a 27 números que hay que seguir</td><td class="td-new">Un número de 4 cifras, se lee de un vistazo</td></tr>
+      <tr><td class="td-label">Ritmo del juego</td><td class="td-current">Depende del llenado del cartón, poco predecible</td><td class="td-new">Controlable por diseño y validado por simulación</td></tr>
+      <tr><td class="td-label">Operativa</td><td class="td-current">Verificación manual de cartones</td><td class="td-new">Motor digital que valida y registra en pantalla</td></tr>
+    </table>
+  </div>
+
+  <div class="final-section">
+    <h2 style="font-size:12pt;margin-bottom:8px">Un activo reutilizable</h2>
+    <p style="font-size:10.5pt">BINGUNO es un formato de recaudación probado a gran escala: un estadio, 1.000 jugadores y el récord histórico de recaudación de la gala, con un incremento de x3 frente al año anterior, para causas de infancia y salud. Está listo para reeditarse en galas benéficas, sorteos corporativos y activaciones de marca, con motor digital y boletos personalizados.</p>
+    <p style="font-size:10.5pt;margin-top:8px">Motor en vivo: <a href="https://zoopa-smart-agency.github.io/binguno/" style="color:#000;font-weight:700">zoopa-smart-agency.github.io/binguno</a> &nbsp;·&nbsp; Contacto: <a href="mailto:hola@zoopa.es" style="color:#000;font-weight:700">hola@zoopa.es</a></p>
+  </div>
+
+  <footer>
+    <div class="footer-logos">
+      <img src="data:image/svg+xml;base64,PD94bWwgdmVyc2lvbj0iMS4wIiBlbmNvZGluZz0idXRmLTgiPz4KPCEtLSBHZW5lcmF0b3I6IEFkb2JlIElsbHVzdHJhdG9yIDI1LjIuMCwgU1ZHIEV4cG9ydCBQbHVnLUluIC4gU1ZHIFZlcnNpb246IDYuMDAgQnVpbGQgMCkgIC0tPgo8c3ZnIHZlcnNpb249IjEuMSIgaWQ9IkNhcGFfMSIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiB4bWxuczp4bGluaz0iaHR0cDovL3d3dy53My5vcmcvMTk5OS94bGluayIgeD0iMHB4IiB5PSIwcHgiCgkgdmlld0JveD0iMCAwIDUwMCAxMjcuOSIgc3R5bGU9ImVuYWJsZS1iYWNrZ3JvdW5kOm5ldyAwIDAgNTAwIDEyNy45OyIgeG1sOnNwYWNlPSJwcmVzZXJ2ZSI+CjxzdHlsZSB0eXBlPSJ0ZXh0L2NzcyI+Cgkuc3Qwe2ZpbGw6IzFEMUQxQjt9Cjwvc3R5bGU+CjxnPgoJPHBhdGggY2xhc3M9InN0MCIgZD0iTTEyNi45LDQzLjlIOTRWMjkuN2g1Ny43djE0LjJMMTE2LjEsODRoMzguMXYxNC4ySDkxLjNWODRMMTI2LjksNDMuOXoiLz4KCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0xNjQuNiw0OS4xYzEuNy00LjUsNC4xLTguMiw3LjEtMTEuNGMzLjEtMy4xLDYuOC01LjYsMTEuMS03LjNzOS4yLTIuNiwxNC41LTIuNnMxMC4zLDAuOSwxNC42LDIuNgoJCWM0LjQsMS43LDguMSw0LjEsMTEuMiw3LjNjMy4xLDMuMSw1LjUsNi45LDcuMSwxMS40YzEuNyw0LjUsMi41LDkuNCwyLjUsMTQuOXMtMC44LDEwLjQtMi41LDE0LjhzLTQuMSw4LjItNy4xLDExLjMKCQljLTMuMSwzLjEtNi44LDUuNS0xMS4yLDcuMnMtOS4yLDIuNS0xNC42LDIuNXMtMTAuMi0wLjgtMTQuNS0yLjVzLTgtNC4xLTExLjEtNy4ycy01LjUtNi45LTcuMS0xMS4zYy0xLjctNC40LTIuNS05LjMtMi41LTE0LjgKCQlTMTYyLjksNTMuNiwxNjQuNiw0OS4xeiBNMTgxLjcsNzJjMC41LDIuNiwxLjQsNC45LDIuNyw3czMsMy43LDUuMSw1YzIuMSwxLjIsNC44LDEuOSw3LjksMS45YzMuMiwwLDUuOC0wLjYsOC0xLjkKCQljMi4yLTEuMiwzLjktMi45LDUuMi01czIuMi00LjQsMi43LTdzMC44LTUuMywwLjgtOGMwLTIuNy0wLjMtNS40LTAuOC04LjFjLTAuNS0yLjYtMS40LTUtMi43LTdzLTMtMy43LTUuMi01cy00LjgtMS45LTgtMS45CgkJcy01LjgsMC42LTcuOSwxLjljLTIuMSwxLjMtMy44LDIuOS01LjEsNWMtMS4zLDItMi4yLDQuNC0yLjcsN3MtMC44LDUuMy0wLjgsOC4xQzE4MC45LDY2LjcsMTgxLjEsNjkuNCwxODEuNyw3MnoiLz4KCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0yNDUuNCw0OS4xYzEuNy00LjUsNC4xLTguMiw3LjEtMTEuNGMzLjEtMy4xLDYuOC01LjYsMTEuMS03LjNjNC4zLTEuNyw5LjItMi42LDE0LjUtMi42CgkJYzUuNCwwLDEwLjIsMC45LDE0LjYsMi42czguMSw0LjEsMTEuMiw3LjNjMy4xLDMuMSw1LjUsNi45LDcuMSwxMS40YzEuNyw0LjUsMi41LDkuNCwyLjUsMTQuOXMtMC44LDEwLjQtMi41LDE0LjgKCQlzLTQuMSw4LjItNy4xLDExLjNjLTMuMSwzLjEtNi44LDUuNS0xMS4yLDcuMmMtNC40LDEuNy05LjIsMi41LTE0LjYsMi41cy0xMC4yLTAuOC0xNC41LTIuNXMtOC00LjEtMTEuMS03LjJzLTUuNS02LjktNy4xLTExLjMKCQljLTEuNy00LjQtMi41LTkuMy0yLjUtMTQuOFMyNDMuNyw1My42LDI0NS40LDQ5LjF6IE0yNjIuNSw3MmMwLjUsMi42LDEuNCw0LjksMi43LDdjMS4zLDIuMSwzLDMuNyw1LjEsNWMyLjEsMS4yLDQuOCwxLjksNy45LDEuOQoJCXM1LjgtMC42LDgtMS45YzIuMi0xLjIsMy45LTIuOSw1LjItNWMxLjMtMi4xLDIuMi00LjQsMi43LTdzMC44LTUuMywwLjgtOGMwLTIuNy0wLjMtNS40LTAuOC04LjFjLTAuNS0yLjYtMS40LTUtMi43LTcKCQljLTEuMy0yLTMtMy43LTUuMi01cy00LjgtMS45LTgtMS45cy01LjgsMC42LTcuOSwxLjljLTIuMSwxLjMtMy44LDIuOS01LjEsNWMtMS4zLDItMi4yLDQuNC0yLjcsN3MtMC44LDUuMy0wLjgsOC4xCgkJQzI2MS43LDY2LjcsMjYxLjksNjkuNCwyNjIuNSw3MnoiLz4KCTxwYXRoIGNsYXNzPSJzdDAiIGQ9Ik0zNDMuNywyOS43djguN2gwLjNjMi4zLTMuNyw1LjItNi40LDguNy04LjFjMy41LTEuNyw3LjQtMi41LDExLjYtMi41YzUuNCwwLDEwLDEsMTMuOSwzczcuMSw0LjcsOS43LDguMQoJCXM0LjUsNy4zLDUuNywxMS43YzEuMiw0LjUsMS45LDkuMSwxLjksMTRjMCw0LjYtMC42LDktMS45LDEzLjJjLTEuMiw0LjItMy4xLDgtNS42LDExLjJjLTIuNSwzLjMtNS42LDUuOS05LjQsNy44CgkJYy0zLjcsMS45LTguMSwyLjktMTMuMiwyLjljLTQuMiwwLTguMS0wLjktMTEuNy0yLjZzLTYuNS00LjMtOC44LTcuNmgtMC4zVjEyMmgtMTguOFYyOS43SDM0My43eiBNMzY4LjEsODRjMi4xLTEuMiwzLjctMi44LDUtNC44CgkJczIuMi00LjMsMi43LTYuOXMwLjgtNS4zLDAuOC04LjFjMC0yLjctMC4zLTUuNC0wLjktOC4xYy0wLjYtMi42LTEuNS01LTIuOC03LjFzLTMtMy43LTUuMS01cy00LjYtMS45LTcuNi0xLjkKCQljLTMuMSwwLTUuNywwLjYtNy43LDEuOWMtMi4xLDEuMy0zLjcsMi45LTUsNWMtMS4zLDItMi4yLDQuNC0yLjcsN3MtMC44LDUuNC0wLjgsOC4yYzAsMi43LDAuMyw1LjQsMC45LDguMWMwLjYsMi42LDEuNSw1LDIuOCw2LjkKCQljMS4zLDIsMywzLjYsNS4xLDQuOGMyLjEsMS4yLDQuNywxLjksNy43LDEuOUMzNjMuNCw4NS44LDM2Niw4NS4yLDM2OC4xLDg0eiIvPgoJPHBhdGggY2xhc3M9InN0MCIgZD0iTTQwNS44LDUwLjhjMC4zLTQuNCwxLjQtOC4xLDMuMy0xMWMxLjktMi45LDQuNC01LjIsNy40LTdzNi40LTMsMTAuMS0zLjhjMy43LTAuNyw3LjUtMS4xLDExLjMtMS4xCgkJYzMuNCwwLDYuOSwwLjIsMTAuNCwwLjdzNi43LDEuNCw5LjcsMi44YzIuOSwxLjQsNS4zLDMuNCw3LjEsNS45YzEuOSwyLjUsMi44LDUuOCwyLjgsMTB2MzUuNmMwLDMuMSwwLjIsNiwwLjUsOC45CgkJYzAuNCwyLjgsMSw0LjksMS45LDYuM2gtMTljLTAuNC0xLjEtMC42LTIuMS0wLjktMy4yYy0wLjItMS4xLTAuNC0yLjItMC41LTMuNGMtMywzLjEtNi41LDUuMi0xMC42LDYuNWMtNC4xLDEuMi04LjIsMS45LTEyLjQsMS45CgkJYy0zLjMsMC02LjMtMC40LTkuMS0xLjJjLTIuOC0wLjgtNS4zLTItNy40LTMuN3MtMy44LTMuOC01LTYuM2MtMS4yLTIuNi0xLjgtNS42LTEuOC05LjFjMC0zLjksMC43LTcuMSwyLTkuNgoJCWMxLjQtMi41LDMuMS00LjUsNS4zLTZjMi4yLTEuNSw0LjYtMi42LDcuNC0zLjRjMi44LTAuNyw1LjYtMS4zLDguNC0xLjhjMi44LTAuNCw1LjYtMC44LDguMy0xLjFjMi43LTAuMyw1LjItMC43LDcuMy0xLjIKCQljMi4xLTAuNSwzLjgtMS4zLDUtMi4zczEuOC0yLjUsMS43LTQuNGMwLTItMC4zLTMuNi0xLTQuOHMtMS41LTIuMS0yLjYtMi44cy0yLjQtMS4xLTMuOC0xLjNjLTEuNS0wLjItMy0wLjMtNC43LTAuMwoJCWMtMy43LDAtNi42LDAuOC04LjcsMi40Yy0yLjEsMS42LTMuNCw0LjItMy43LDcuOWgtMTguN1Y1MC44eiBNNDQ5LjIsNjQuNmMtMC44LDAuNy0xLjgsMS4zLTMsMS43Yy0xLjIsMC40LTIuNSwwLjctMy44LDEKCQljLTEuNCwwLjMtMi44LDAuNS00LjMsMC43cy0zLDAuNC00LjUsMC43Yy0xLjQsMC4zLTIuOCwwLjYtNC4yLDEuMWMtMS40LDAuNC0yLjYsMS0zLjYsMS44cy0xLjgsMS43LTIuNCwyLjgKCQljLTAuNiwxLjEtMC45LDIuNi0wLjksNC40YzAsMS43LDAuMywzLjEsMC45LDQuMnMxLjUsMi4xLDIuNSwyLjdjMS4xLDAuNywyLjMsMS4xLDMuNywxLjRjMS40LDAuMywyLjksMC40LDQuNCwwLjQKCQljMy43LDAsNi42LTAuNiw4LjYtMS45YzItMS4yLDMuNS0yLjcsNC41LTQuNGMxLTEuNywxLjYtMy41LDEuOC01LjJjMC4yLTEuOCwwLjMtMy4yLDAuMy00LjJWNjQuNnoiLz4KPC9nPgo8cmVjdCB4PSIyMy4yIiB5PSI1NC4zIiBjbGFzcz0ic3QwIiB3aWR0aD0iNTcuNSIgaGVpZ2h0PSIxNy42Ii8+Cjwvc3ZnPgo=" alt="ZOOPA">
+    </div>
+    <div class="footer-info">
+      <div><strong>Autores:</strong> Carlos Ortet, Juan Antonio Rodríguez y David Ortet. Modelo y simulación bajo la supervisión del Dr. J. A. Rodríguez.</div>
+      <div><a href="mailto:hola@zoopa.es">hola@zoopa.es</a></div>
+    </div>
+    <div class="footer-note">© Zoopa (Elab Studio SL). Todos los derechos reservados. BINGUNO es un juego original de Zoopa.</div>
+  </footer>
+
+</body>
+</html>

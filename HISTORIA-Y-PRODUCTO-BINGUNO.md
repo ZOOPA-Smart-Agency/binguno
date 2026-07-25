@@ -10,11 +10,11 @@
 BINGUNO se estrenó como **mecánica de recaudación en la gala benéfica «Somos Uno»**, celebrada en **2019** en el **estadio del RCD Espanyol** (RCDE Stadium, Cornellà-El Prat, Barcelona).
 
 - **1.000 jugadores** participaron en directo.
-- **Superó los objetivos de recaudación**: **más de 400.000 €**.
+- **Récord histórico de recaudación** de la gala: **triplicó (x3)** la del año anterior.
 - **Beneficiarios**: causas benéficas vinculadas a la fundación **Invest for Children** y al **Hospital Sant Joan de Déu** (hospital infantil, Barcelona).
 - **Rol del juego**: fue el formato de sorteo/recaudación con el que se movilizó a la sala.
 
-> **Por qué importa**: no es un juego de fiesta, es un **formato de recaudación probado a gran escala** — un estadio, 1.000 jugadores, +400.000 € para infancia y salud. Un activo reutilizable de Zoopa para galas benéficas, sorteos corporativos y activaciones de fundraising.
+> **Por qué importa**: no es un juego de fiesta, es un **formato de recaudación probado a gran escala**. Un estadio, 1.000 jugadores y el récord histórico de recaudación de la gala (x3 vs. el año anterior) para infancia y salud. Un activo reutilizable de Zoopa para galas benéficas, sorteos corporativos y activaciones de fundraising.
 
 ## 2. Autoría y propiedad
 
@@ -64,7 +64,7 @@ Formato de **recaudación benéfica en directo** (gala, cena, evento corporativo
 
 ## 7. Preguntas abiertas (menores)
 
-- [ ] **¿Cómo se articuló la recaudación** de los +400.000 €: venta de boletos, pujas, aportación por número?
+- [ ] **¿Cómo se articuló la recaudación**: venta de boletos, pujas, aportación por número?
 - [ ] **Ediciones posteriores**: ¿se usó en más ocasiones además de «Somos Uno» 2019?
 - [ ] **Producción física**: ¿se conservan urna, boletos, artes, fotos o vídeo de la gala?
 - [ ] **Reglas de urna**: nº de bolas por dígito en la versión física.
